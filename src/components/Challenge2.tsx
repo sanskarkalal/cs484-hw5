@@ -39,29 +39,33 @@ export default function Challenge2() {
 
   useEffect(() => {
     // Initialize the worker
+    workerRef.current = new Worker(
+      new URL("../utils/worker.ts", import.meta.url),
+      { type: "module" }
+    );
+
     // Set up the message handler
+    workerRef.current.onmessage = (
+      e: MessageEvent<{ count: number; lastPrime: number; duration: number }>
+    ) => {
+      setResult(e.data);
+      setComputing(false);
+    };
 
     // Cleanup worker on unmount
-    return () => {};
+    return () => {
+      workerRef.current?.terminate();
+    };
   }, []);
 
   const handleCompute = () => {
-    // TODO: This blocks the main thread!
-    // Your task is to move this computation to a Web Worker
-    // Use the skeleton worker.ts in utils folder
+    if (!workerRef.current) return;
 
     setComputing(true);
-    const startTime = performance.now();
+    setResult(null);
 
-    const result = countPrime(limit);
-
-    const endTime = performance.now();
-    setResult({
-      count: result.count,
-      lastPrime: result.lastPrime,
-      duration: endTime - startTime,
-    });
-    setComputing(false);
+    // Send the limit to the worker
+    workerRef.current.postMessage(limit);
   };
 
   return (
